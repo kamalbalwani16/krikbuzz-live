@@ -36,13 +36,14 @@ async function main(): Promise<void> {
   const app = createApp({ db, matchService, hub });
   server.on('request', app);
 
-  server.listen(config.port, () => {
-    console.log(`[server] Krikbuzz Live listening on http://localhost:${config.port}`);
+  const host = process.env.HOST || '0.0.0.0';
+  server.listen(config.port, host, () => {
+    console.log(`[server] Krikbuzz Live listening on http://${host}:${config.port}`);
     matchService.startSimulator();
   });
 
-  const shutdown = async () => {
-    console.log('\n[server] shutting down gracefully...');
+  const shutdown = async (signal: string) => {
+    console.log(`\n[server] received ${signal}, shutting down gracefully...`);
     matchService.stopSimulator();
     await hub.close();
     server.close();
@@ -50,8 +51,8 @@ async function main(): Promise<void> {
     process.exit(0);
   };
 
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
 }
 
 main().catch((err) => {

@@ -112,6 +112,10 @@ export function createApp(params: {
   });
 
   // ── Health Contract ────────────────────────────────────────────────
+  app.get('/healthz', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({
       status: 'ok',
