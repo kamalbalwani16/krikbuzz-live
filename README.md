@@ -57,6 +57,34 @@ Node.js 24 + Express + native `ws` (server/)
 
 ---
 
+## Feature Status
+
+| ID | Requirement | Status | Notes |
+|---|---|---|---|
+| **M1** | Auth & roles (`fan` / `admin` enforced server-side) | ✅ Done | Signup forces `fan`; `/simulate` returns `401` / `403` / `200` |
+| **M2** | Live feed with `seq` & ball-accurate scorecard | ✅ Done | Legal balls only for overs; CRR, RRR, extras, batting/bowling tables |
+| **M3** | Realtime WS (<1s for 50 clients) + reconnect replay | ✅ Done | Measured **4.34 ms max** across 50 clients; buffer-during-replay at `/ws` |
+| **M4** | Over predictions, lock, no doubles, scoring, leaderboard | ✅ Done | `0-5`/`6-10`/`11+`, `409` on lock/dup, `10`/`3`/`0` scoring, live WS board |
+| **M5** | Fan chat with rate limit (5/10s) & AI moderation (`422`) | ✅ Done | Sliding window (`429`), hybrid rules + LLM moderation (`422`) |
+| **M6** | Non-blocking AI commentary & grounded "Ask the match" | ✅ Done | Async commentary, refusal gate, numeric verification guardrail |
+| **M7** | Mobile-first responsive UI, states, keyboard/ARIA a11y | ✅ Done | 390px bottom nav + desktop split layout, skeletons, empty/error states |
+| **G1** | Scale WS hub across 2 instances with Redis pub/sub | ⏳ Next | Architecture & scaling plan documented in `ARCHITECTURE.md` |
+| **G2** | AI innings summary with 3 highlights at innings end | ✅ Done | Persisted in `innings_summaries` & shown in Scorecard tab |
+| **Bonus** | PWA offline scorecard | ✅ Done | `sw.js` + `manifest.webmanifest` + `localStorage` fallback banner |
+| **Bonus** | Browser / push notifications for wickets | ✅ Done | Opt-in notification toggle + live wicket toast alerts |
+
+---
+
+## Test Logins
+
+- **Admin account** (seeded automatically on startup; override via `.env` in production):
+  - Email: `admin@krikbuzz.live`
+  - Password: `Admin@12345` *(or whatever `ADMIN_PASSWORD` is configured on the deployed server)*
+- **Fan account**:
+  - Click **Sign in → Sign up** in the app (or call `POST /api/auth/signup`). Public signup always assigns role `fan`.
+
+---
+
 ## Quick Start (Local)
 
 ```bash
@@ -65,7 +93,7 @@ npm install
 npm --prefix server install
 npm --prefix client install
 
-# 2. (Optional) copy environment config
+# 2. (Optional) copy environment config (see .env.example for all variables)
 cp .env.example .env
 
 # 3. Build frontend + backend
@@ -74,10 +102,6 @@ npm run build
 # 4. Start unified server (serves API + WebSocket + built PWA on http://localhost:3001)
 npm start
 ```
-
-Default seeded admin (override via env in production!):
-- Email: `admin@krikbuzz.live`
-- Password: `Admin@12345`
 
 ---
 
@@ -99,18 +123,35 @@ npm run test:load
 
 ---
 
+## AI Usage Log
+
+### 1. Build-time AI Assistance
+- **Tool used**: Google Antigravity (AI coding assistant).
+- **How it was used**: Scaffolded the monorepo structure, TypeScript backend/frontend modules, SQLite + PostgreSQL adapters, unit/contract/load test suites, `Dockerfile`/`render.yaml`, and initial documentation (`README.md`, `ARCHITECTURE.md`, `docs/WALKTHROUGH.md`).
+- **Verification & review**: Every file was reviewed for security (server-enforced roles, scrypt hashing, no committed secrets, parameterized SQL, strict numeric grounding), compiled cleanly (`tsc` + `vite build`), verified with **22/22 automated tests**, and load-tested with **50 concurrent WebSocket clients** (`4.34 ms` max fan-out latency). One bug caught by unit tests (obfuscated profanity `f*ck` bypassing regex after stripping `*`) was fixed and re-verified before committing.
+
+### 2. Runtime AI Inside the App
+- **Providers supported**: Gemini (`GEMINI_API_KEY`, default `gemini-2.0-flash`), Groq (`GROQ_API_KEY`), OpenRouter (`OPENROUTER_API_KEY`), with a strictly grounded deterministic fallback when no key is set or a request times out.
+- **Where AI runs**:
+  - `server/src/ai/commentary.ts` — async, non-blocking one-line commentary generated strictly from each ball's JSON.
+  - `server/src/ai/ask.ts` — grounded Q&A with explicit refusal gate + `verifyNumbersGrounded()` post-check to prevent hallucinated numbers.
+  - `server/src/ai/moderation.ts` — hybrid rule-based + LLM moderation blocking abusive chat messages with HTTP `422`.
+  - `server/src/ai/summary.ts` — G2 innings summary producing 3 grounded highlights when an innings completes.
+
+---
+
 ## Deployment (Render / Railway / Fly.io)
 
 This repo ships a production multi-stage `Dockerfile` and `render.yaml` Blueprint.
 
-1. Push the repository to GitHub.
+1. Push the repository to GitHub (public repo).
 2. Create a new Web Service on **Render** (Blueprint or Docker runtime) or **Railway** / **Fly.io**.
-3. Set environment variables:
+3. Set environment variables (see [.env.example](.env.example)):
    - `JWT_SECRET` — long random string
    - `ADMIN_EMAIL` / `ADMIN_PASSWORD` — strong admin credentials
    - `GEMINI_API_KEY` (or `GROQ_API_KEY` / `OPENROUTER_API_KEY`) — optional; falls back cleanly to grounded deterministic generation when unset
    - `DATABASE_URL` — optional PostgreSQL URL (e.g., Neon / Supabase / Render Postgres) for durable cloud persistence across restarts
    - `SIM_INTERVAL_MS=2500` (must stay `<= 3000`)
-4. Verify `/api/health` returns `{ "status": "ok" }` and open the live URL!
+4. Verify `/api/health` returns `{ "status": "ok" }`, test in an incognito window, and run `BASE_URL=https://<your-live-url> npm run test:load`.
 
-See [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) for deep explanations of the replay protocol, AI grounding guardrails, and scaling bottlenecks at 100,000 fans.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for system diagrams, data model, and trade-offs, and [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) for interview prep notes.
