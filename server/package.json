@@ -1,0 +1,31 @@
+{
+  "name": "krikbuzz-live-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsc -p tsconfig.json && node --watch dist/index.js",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/__tests__/*.test.js",
+    "test:unit": "tsc -p tsconfig.test.json && node --test dist-test/__tests__/scorecard.test.js dist-test/__tests__/predictions.test.js dist-test/__tests__/ai-guardrails.test.js dist-test/__tests__/moderation.test.js",
+    "test:contract": "tsc -p tsconfig.test.json && node --test dist-test/__tests__/contract.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "ws": "^8.18.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.11.10",
+    "@types/ws": "^8.5.13",
+    "typescript": "^5.7.2"
+  }
+}

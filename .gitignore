@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-test/
+client/dist/
+server/dist/
+data/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.local
+.DS_Store
+Thumbs.db
+*.log
+coverage/
